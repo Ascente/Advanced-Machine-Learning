@@ -40,6 +40,12 @@ python tokenizer/evaluate.py \
     --output-dir tokenizer/results/tinystories-custom-train
 ```
 
+`infer.py` 默认打印字符数、UTF-8 字节数与字节序列、预切分结果。
+自训练 BPE 每个片段显示两行：第一行用箭头连接每次合并前后的 token 列表，
+第二行显示对应的 ID 列表变化，最后输出完整的编码解码结果。
+参考分词器会展示归一化、预切分与最终结果；其 Rust 接口不提供内部逐步合并记录。
+详细追踪只在推理演示时启用，训练和评估的普通 `encode()` 调用保持原来的行为。
+
 `run.sh` 使用当前环境中的 `python`，显式列出训练和推理的全部参数。
 需要更换输出目录时，同步修改脚本中的 `--output-dir` 和 `--model-dir`；
 相对目录以 `tokenizer/` 为基准。

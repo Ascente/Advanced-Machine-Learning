@@ -179,8 +179,12 @@ class BPETokenizer:
         }
         return self.training_stats.copy()
 
-    def _encode_piece(self, piece: bytes) -> tuple[int, ...]:
+    def _encode_piece(
+        self, piece: bytes, trace: Callable[[dict], None] | None = None,
+    ) -> tuple[int, ...]:
         tokens = tuple(piece)
+        if trace:
+            trace({"stage": "start", "piece": piece, "ids": tokens})
         while len(tokens) > 1:
             best_pair = None
             best_rank = len(self.merges)
@@ -190,12 +194,18 @@ class BPETokenizer:
                     best_pair, best_rank = pair, rank
             if best_pair is None:
                 break
+            before = tokens
             tokens = merge_pair(tokens, best_pair, 256 + best_rank)
+            if trace:
+                trace({"stage": "merge", "rank": best_rank, "pair": best_pair,
+                       "new_id": 256 + best_rank, "before": before, "ids": tokens})
+        if trace:
+            trace({"stage": "end", "ids": tokens})
         return tokens
 
-    def encode(self, text: str) -> list[int]:
+    def encode(self, text: str, trace: Callable[[dict], None] | None = None) -> list[int]:
         return [token for piece in self.pretokenize(text)
-                for token in self._encode_piece(piece)]
+                for token in self._encode_piece(piece, trace)]
 
     def decode_bytes(self, ids: Iterable[int]) -> bytes:
         return b"".join(self.vocab[token_id] for token_id in ids)
