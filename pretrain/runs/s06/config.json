@@ -1,0 +1,84 @@
+{
+  "model_config": {
+    "vocab_size": 16000,
+    "d_model": 512,
+    "n_layers": 8,
+    "n_heads": 8,
+    "d_ff": 2048,
+    "context_length": 1024,
+    "rope_theta": 10000.0,
+    "norm_eps": 1e-06
+  },
+  "train_config": {
+    "data_dir": "/user-data/chaojh26/TinyStories/packed-1024",
+    "output_dir": "/user-data/chaojh26/pretrain/scaling/tinystories-1/s06",
+    "d_model": 512,
+    "n_layers": 8,
+    "n_heads": 8,
+    "d_ff": 2048,
+    "batch_size": 16,
+    "gradient_accumulation": 4,
+    "epochs": 1,
+    "max_steps": null,
+    "learning_rate": 0.0004,
+    "min_lr_ratio": 0.1,
+    "warmup_ratio": 0.02,
+    "weight_decay": 0.1,
+    "grad_clip": 1.0,
+    "eval_every": 100,
+    "save_every": 1000,
+    "log_every": 10,
+    "sample_tokens": 0,
+    "precision": "bf16",
+    "seed": 42,
+    "resume": null,
+    "device": "cuda",
+    "wandb_mode": "online",
+    "wandb_project": "aml-hw1",
+    "wandb_entity": null,
+    "run_name": "scaling-s06"
+  },
+  "data_metadata": {
+    "dataset": "TinyStories",
+    "data_dir": "/user-data/chaojh26/TinyStories",
+    "files": [
+      "data/train-00000-of-00004-2d5a1467fff1081b.parquet",
+      "data/train-00001-of-00004-5852b56a2bd28fd9.parquet",
+      "data/train-00002-of-00004-a26307300439e943.parquet",
+      "data/train-00003-of-00004-d243063613e5a057.parquet",
+      "data/validation-00000-of-00001-869c898b519ad725.parquet"
+    ],
+    "tokenizer": "flexitok/bpe_fw_edu_16000",
+    "vocab_size": 16000,
+    "bos_token_id": 1,
+    "eos_token_id": 2,
+    "pad_token_id": 3,
+    "context_length": 1024,
+    "seed": null,
+    "split_policy": "official",
+    "encoding_policy": "Concatenate BOS + text + EOS per document; causal attention restricted to each document; ignore BOS/PAD targets",
+    "byte_policy": "All original UTF-8 text bytes attributed by tokenizer offsets; BOS/EOS/PAD have zero bytes",
+    "splits": {
+      "train": {
+        "documents": 2119719,
+        "tokens": 506189553,
+        "blocks": 494326,
+        "raw_utf8_bytes": 1902941607,
+        "scored_utf8_bytes": 1902941607,
+        "scored_tokens": 504069834
+      },
+      "validation": {
+        "documents": 21990,
+        "tokens": 5091662,
+        "blocks": 4973,
+        "raw_utf8_bytes": 19218350,
+        "scored_utf8_bytes": 19218350,
+        "scored_tokens": 5069672
+      }
+    }
+  },
+  "world_size": 2,
+  "total_steps": 3861,
+  "parameters": 41558528,
+  "effective_batch_tokens": 131072
+}

@@ -1,0 +1,14 @@
+{
+  "loss": 1.138664597308699,
+  "ppl": 3.1225956570391555,
+  "bpb": 0.43334532995796887,
+  "tokens": 5069672,
+  "utf8_bytes": 19218350,
+  "blocks": 4973,
+  "full_split": true,
+  "checkpoint": "best.pt",
+  "checkpoint_step": 3861,
+  "training_step": 3861,
+  "tokens_seen": 503949496,
+  "tokenizer": "flexitok/bpe_fw_edu_16000"
+}
