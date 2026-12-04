@@ -35,7 +35,7 @@ torchrun --standalone --nproc_per_node=2 -m pretrain.train \
     --eval-every 100 \
     --save-every 1000 \
     --log-every 10 \
-    --sample-tokens 100 \
+    --sample-tokens 512 \
     --precision bf16 \
     --seed 42 \
     --wandb-mode online \

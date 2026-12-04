@@ -63,7 +63,7 @@ def load_model(checkpoint_path, device):
 
 
 @torch.inference_mode()
-def generate_samples(model, tokenizer, device, max_new_tokens=100, precision="bf16"):
+def generate_samples(model, tokenizer, device, max_new_tokens=512, precision="bf16"):
     prompts = ["Once upon a time", "The solar system consists of", "Education is important because"]
     samples = []
     devices = [device] if device.type == "cuda" else []

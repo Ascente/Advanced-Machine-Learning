@@ -217,7 +217,7 @@ python -m pretrain.evaluate \
 
 python -m pretrain.infer \
     --checkpoint /user-data/chaojh26/pretrain/runs/20261113-tinystories-1/best.pt \
-    --prompt "Once upon a time" --max-new-tokens 100 --temperature 0.8 --top-k 50
+    --prompt "Once upon a time" --max-new-tokens 512 --temperature 0.8 --top-k 50
 
 python -m pretrain.plot \
     --metrics /user-data/chaojh26/pretrain/runs/20261113-tinystories-1/metrics.jsonl \

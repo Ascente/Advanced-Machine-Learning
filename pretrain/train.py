@@ -79,7 +79,7 @@ def parse_args():
     parser.add_argument("--eval-every", type=int, default=100)
     parser.add_argument("--save-every", type=int, default=1000)
     parser.add_argument("--log-every", type=int, default=10)
-    parser.add_argument("--sample-tokens", type=int, default=100)
+    parser.add_argument("--sample-tokens", type=int, default=512)
     parser.add_argument("--precision", choices=["bf16", "fp32"], default="bf16")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--resume", type=Path)

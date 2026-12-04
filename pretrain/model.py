@@ -156,7 +156,7 @@ class TransformerLM(nn.Module):
     def generate(
         self,
         input_ids: torch.Tensor,
-        max_new_tokens: int = 100,
+        max_new_tokens: int = 512,
         temperature: float = 1.0,
         top_k: int | None = None,
         eos_token_id: int | None = None,
