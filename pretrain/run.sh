@@ -3,7 +3,7 @@ set -e
 cd "$(dirname "$0")/.."
 
 
-export CUDA_VISIBLE_DEVICES=2,3
+export CUDA_VISIBLE_DEVICES=0,1
 export WANDB_BASE_URL=https://forge.coreweave.com/api/wandb
 export WANDB_APP_URL=https://forge.coreweave.com/wandb
 
