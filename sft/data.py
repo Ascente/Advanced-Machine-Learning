@@ -22,7 +22,7 @@ class Example:
     response: list[int]
 
 
-def load_examples(directory, tokenizer, seed):
+def load_examples(directory, tokenizer, seed, max_length=512):
     files = {name: str(directory / "main" / f"{name}-00000-of-00001.parquet")
              for name in ("train", "test")}
     data = load_dataset("parquet", data_files=files)
@@ -48,7 +48,7 @@ def load_examples(directory, tokenizer, seed):
                 raise ValueError(f"Invalid reference at {split}/{i}")
             prompt = tokenizer.encode(QUESTION.format(question=question), add_special_tokens=False).ids
             response = tokenizer.encode(reference, add_special_tokens=False).ids
-            if len(prompt) + len(response) > 512 or response[0] != 16002 or response[-1] != 2:
+            if len(prompt) + len(response) > max_length or response[0] != 16002 or response[-1] != 2:
                 raise ValueError(f"Unexpected tokenization at {split}/{i}")
             samples.append(Example(i, question, reference, gold, prompt, response))
         examples[split] = samples

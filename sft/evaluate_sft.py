@@ -44,27 +44,27 @@ def prepare_inference(model):
             module.bfloat16()
 
 
-def loss_sum(model, samples, device):
+def loss_sum(model, samples, device, precision="bf16"):
     inputs, labels = collate(samples, device)
-    with torch.autocast("cuda", dtype=torch.bfloat16):
+    with torch.autocast("cuda", dtype=torch.bfloat16, enabled=precision == "bf16"):
         logits = model(inputs)
         return F.cross_entropy(logits.flatten(0, 1), labels.flatten(), ignore_index=-100, reduction="sum")
 
 
 @torch.no_grad()
-def validate_loss(model, samples, device):
+def validate_loss(model, samples, device, batch_size=16, precision="bf16"):
     shard = samples[dist.get_rank()::dist.get_world_size()]
     totals = torch.zeros(2, dtype=torch.float64, device=device)
-    for start in range(0, len(shard), 16):
-        batch = shard[start:start + 16]
-        totals[0] += loss_sum(model, batch, device)
+    for start in range(0, len(shard), batch_size):
+        batch = shard[start:start + batch_size]
+        totals[0] += loss_sum(model, batch, device, precision)
         totals[1] += sum(len(s.response) for s in batch)
     dist.all_reduce(totals)
     loss = (totals[0] / totals[1]).item()
     return {"loss": loss, "ppl": math.exp(loss), "tokens": int(totals[1])}
 
 
-def generate(model, tokenizer, samples, directory, step):
+def generate(model, tokenizer, samples, directory, step, batch_size=32, max_new_tokens=320):
     rank, world = dist.get_rank(), dist.get_world_size()
     shard = samples[rank::world]
     local = []
@@ -72,10 +72,10 @@ def generate(model, tokenizer, samples, directory, step):
     stream = torch.cuda.Stream()
     stream.wait_stream(torch.cuda.current_stream())
     with torch.cuda.stream(stream), torch.inference_mode(), torch.autocast("cuda", torch.bfloat16):
-        decoder = Decoder(model, tokenizer, 32, chat=True)
-        for start in range(0, len(shard), 32):
-            batch = shard[start:start + 32]
-            outputs = decoder.generate([s.prompt for s in batch], 320)
+        decoder = Decoder(model, tokenizer, batch_size, chat=True)
+        for start in range(0, len(shard), batch_size):
+            batch = shard[start:start + batch_size]
+            outputs = decoder.generate([s.prompt for s in batch], max_new_tokens)
             for s, (text, length, stop) in zip(batch, outputs, strict=True):
                 local.append({"index": s.index, "question": s.question, "gold": s.gold,
                               "reference": s.reference, "output": text, "answer_tokens": length,
@@ -111,11 +111,12 @@ def main():
                               (args.run / "best.pt", [("test", "test"), ("train", "train")])]:
         model, tokenizer, step = load_model(checkpoint, device)
         prepare_inference(model)
-        splits, indices = load_examples(Path(config["data_dir"]), tokenizer, config["seed"])
+        splits, indices = load_examples(Path(config["data_dir"]), tokenizer, config["seed"], config["max_length"])
         if indices != json.loads((args.run / "split_indices.json").read_text()):
             raise ValueError("Split mismatch")
         for split, name in tasks:
-            generate(model, tokenizer, splits[split], output / name, step)
+            generate(model, tokenizer, splits[split], output / name, step,
+                     config["generation_batch_size"], config["max_new_tokens"])
         del model
     dist.destroy_process_group()
 
