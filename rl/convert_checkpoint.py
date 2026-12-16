@@ -4,7 +4,7 @@ from pathlib import Path
 import torch
 from transformers import PreTrainedTokenizerFast
 from sft.evaluate_sft import load_model
-from .modeling import StoryConfig, StoryLM
+from .modeling import HFTransformerConfig, HFTransformerLM
 
 ROOT = Path("/user-data/chaojh26")
 SOURCE = ROOT / "sft/runs/gsm8k-sft-fineweb-1/best.pt"
@@ -20,15 +20,15 @@ def main():
     hf = PreTrainedTokenizerFast(tokenizer_object=tokenizer, bos_token="<s>", eos_token="</s>",
                                  pad_token="<pad>", unk_token="<unk>", padding_side="left")
     assert hf.get_vocab() == tokenizer.get_vocab()
-    config = StoryConfig(architecture=vars(net.config), source=str(args.checkpoint.resolve()),
+    config = HFTransformerConfig(architecture=vars(net.config), source=str(args.checkpoint.resolve()),
                          source_step=step, tie_word_embeddings=False, pad_token_id=hf.pad_token_id,
                          eos_token_id=hf.eos_token_id, bos_token_id=hf.bos_token_id)
-    model = StoryLM(config)
+    model = HFTransformerLM(config)
     model.net.load_state_dict(net.state_dict())
     model.save_pretrained(args.output)
     hf.save_pretrained(args.output)
     (args.output / "original.json").write_text(tokenizer.to_str())
-    restored = StoryLM.from_pretrained(args.output)
+    restored = HFTransformerLM.from_pretrained(args.output)
     assert all(torch.equal(w, restored.net.state_dict()[k]) for k, w in net.state_dict().items())
     with torch.no_grad():
         ids = torch.tensor([[3, 3, 1, 16000, 42, 16001], [1, 16000, 5, 6, 7, 16001]])

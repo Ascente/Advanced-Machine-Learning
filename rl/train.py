@@ -17,7 +17,7 @@ from verl.workers.actor.dp_actor import DataParallelPPOActor
 from sft.evaluate_base import write_json
 from sft.evaluate_sft import generate, setup
 from .evaluate import split
-from .modeling import StoryLM
+from .modeling import HFTransformerLM
 from .rollout import rollout
 
 
@@ -31,11 +31,25 @@ def parse():
     for key in ("temperature", "top-p", "learning-rate", "warmup-ratio", "weight-decay", "grad-clip",
                 "clip-ratio", "kl-coef"):
         p.add_argument("--"+key, type=float, required=True)
+    p.add_argument("--min-lr", type=float, help="Cosine decay floor after warmup. Omit to keep LR constant.")
     p.add_argument("--resume", action="store_true")
     p.add_argument("--max-steps", type=int, help="Limit the run for a smoke test")
     p.add_argument("--val-limit", type=int, help="Use a smaller validation set for smoke tests only")
     p.add_argument("--preflight", action="store_true", help="Sample 128 questions without updating")
-    return p.parse_args()
+    args = p.parse_args()
+    if args.min_lr is None:
+        args.min_lr = args.learning_rate
+    if not 0 <= args.min_lr <= args.learning_rate or not 0 <= args.warmup_ratio < 1:
+        p.error("Expected 0 <= min_lr <= learning_rate and 0 <= warmup_ratio < 1")
+    return args
+
+
+def learning_rate_at(update, total, warmup, peak, minimum):
+    """One-based optimizer updates, including both PPO passes per rollout."""
+    if update <= warmup:
+        return peak * (update / warmup)
+    progress = (update - warmup) / (total - warmup)
+    return minimum + (peak - minimum) * 0.5 * (1 + math.cos(math.pi * progress))
 
 
 def worker(args, module, local_size, optimizer=None):
@@ -132,7 +146,7 @@ def main():
     limit = args.max_steps or total
     if not 1 <= limit <= total:
         raise ValueError("Invalid step limit")
-    model = StoryLM.from_pretrained(args.model)
+    model = HFTransformerLM.from_pretrained(args.model)
     source = Path(model.config.source)
     if max(len(q["prompt"]) for q in train) + args.max_new_tokens > model.net.config.context_length:
         raise ValueError("Response would exceed model context")
@@ -143,6 +157,7 @@ def main():
     start, best, run_id = 0, None, None
     if args.resume:
         prev = json.loads((run/"config.json").read_text())
+        prev.setdefault("min_lr", prev["learning_rate"])  # Earlier runs used constant LR.
         for key in cfg.keys() - {"resume", "max_steps", "wandb_mode"}:
             if cfg[key] != prev[key]:
                 raise ValueError(f"Resume config mismatch: {key}")
@@ -165,7 +180,7 @@ def main():
             write_json(run / "preflight.json", totals)
         dist.destroy_process_group()
         return
-    reference = worker(args, StoryLM.from_pretrained(args.model).to(device).requires_grad_(False), local_size)
+    reference = worker(args, HFTransformerLM.from_pretrained(args.model).to(device).requires_grad_(False), local_size)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate, weight_decay=args.weight_decay)
     actor = worker(args, model, local_size, optimizer)
     if args.resume:
@@ -195,12 +210,16 @@ def main():
 
     if not start:
         log(0, validate(model, tokenizer, val, run, 0, args))
-    warmup = max(1, math.ceil(total * args.ppo_epochs * args.warmup_ratio))
+    total_updates = total * args.ppo_epochs
+    warmup = math.ceil(total_updates * args.warmup_ratio)
+    updates = start * args.ppo_epochs
+
     def set_lr(opt, *unused):
         nonlocal updates
         updates += 1
-        opt.param_groups[0]["lr"] = args.learning_rate * min(1., updates / warmup)
-    updates = start * args.ppo_epochs
+        opt.param_groups[0]["lr"] = learning_rate_at(
+            updates, total_updates, warmup, args.learning_rate, args.min_lr)
+
     optimizer.register_step_pre_hook(set_lr)
     for step in range(start+1, limit+1):
         questions = [train[i] for i in schedule[step-1]]

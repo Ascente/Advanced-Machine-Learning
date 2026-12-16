@@ -7,8 +7,8 @@ from transformers.generation.utils import GenerateDecoderOnlyOutput
 from pretrain.model import ModelConfig, TransformerLM
 
 
-class StoryConfig(PretrainedConfig):
-    model_type = "aml_story"
+class HFTransformerConfig(PretrainedConfig):
+    model_type = "aml_transformer"
 
     def __init__(self, architecture=None, **kwargs):
         super().__init__(**kwargs)
@@ -16,8 +16,8 @@ class StoryConfig(PretrainedConfig):
         self.vocab_size = self.architecture["vocab_size"]
 
 
-class StoryLM(PreTrainedModel, GenerationMixin):
-    config_class = StoryConfig
+class HFTransformerLM(PreTrainedModel, GenerationMixin):
+    config_class = HFTransformerConfig
     base_model_prefix = "net"
 
     def __init__(self, config):
