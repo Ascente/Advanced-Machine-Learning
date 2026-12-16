@@ -1,0 +1,23 @@
+# Python 3.12. Install CUDA-enabled PyTorch separately.
+# Course image: torch 2.8.0a0+5228986c39.nv25.6
+
+# Data and tokenization
+datasets==4.0.0
+numpy==1.26.4
+pyarrow==19.0.1
+tokenizers==0.21.4
+transformers==4.53.3
+
+# GRPO and the verl runtime
+verl==0.5.0
+accelerate==1.9.0
+omegaconf==2.3.1
+peft==0.16.0
+ray[default]==2.47.1
+tensordict==0.8.3
+torchdata==0.11.0
+
+# Logging and visualization
+matplotlib==3.10.3
+tqdm==4.67.1
+wandb==0.30.0
